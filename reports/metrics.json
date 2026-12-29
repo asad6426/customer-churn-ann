@@ -1,0 +1,48 @@
+{
+  "rows": {
+    "train": 6000,
+    "validation": 2000,
+    "test": 2000
+  },
+  "epochs_run": 45,
+  "always_predict_stay_accuracy": 0.7965,
+  "neural_network": {
+    "threshold": 0.26,
+    "accuracy": 0.845,
+    "precision": 0.6234,
+    "recall": 0.602,
+    "f1": 0.6125,
+    "roc_auc": 0.8513,
+    "average_precision": 0.6843
+  },
+  "neural_network_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.8525,
+    "precision": 0.8256,
+    "recall": 0.3489,
+    "f1": 0.4905,
+    "roc_auc": 0.8513,
+    "average_precision": 0.6843
+  },
+  "logistic_regression": {
+    "threshold": 0.2,
+    "accuracy": 0.7015,
+    "precision": 0.3773,
+    "recall": 0.7174,
+    "f1": 0.4945,
+    "roc_auc": 0.7753,
+    "average_precision": 0.4807
+  },
+  "confusion_matrix": {
+    "rows_actual_columns_predicted": [
+      [
+        1445,
+        148
+      ],
+      [
+        162,
+        245
+      ]
+    ]
+  }
+}

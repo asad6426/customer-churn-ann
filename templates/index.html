@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Churn Predictor | ANN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">C</span>
+        <span>Churn<span class="brand-light">Lens</span></span>
+      </a>
+      <span class="model-chip"><span class="live-dot"></span> ANN MODEL ACTIVE</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span></span> CUSTOMER RETENTION INTELLIGENCE</div>
+        <h1>Know who might<br><span>leave next.</span></h1>
+        <p class="hero-copy">Enter a customer's details to estimate their churn risk using a trained artificial neural network.</p>
+        <div class="hero-meta">
+          <span><b>12</b> model input features</span>
+          <i></i>
+          <span><b>{{ "%.2f"|format(roc_auc) }}</b> test ROC AUC</span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="form-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="section-kicker">CUSTOMER PROFILE</div>
+              <h2>Customer information</h2>
+              <p>Complete all fields to generate a prediction.</p>
+            </div>
+            <div class="step-icon">01</div>
+          </div>
+
+          {% if error %}
+          <div class="alert-error" role="alert">{{ error }}</div>
+          {% endif %}
+
+          <form action="/predict#result" method="post" id="prediction-form">
+            <div class="form-grid">
+              <label class="field">
+                <span>Credit score</span>
+                <input type="number" name="CreditScore" value="{{ values.CreditScore }}" min="300" max="900" placeholder="e.g. 650" required>
+              </label>
+              <label class="field">
+                <span>Geography</span>
+                <select name="Geography" required>
+                  <option value="" disabled selected>Select country</option>
+                  {% for option in geography_options %}
+                  <option value="{{ option }}" {% if values.Geography == option %}selected{% endif %}>{{ option }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="field">
+                <span>Gender</span>
+                <select name="Gender" required>
+                  <option value="" disabled selected>Select gender</option>
+                  {% for option in gender_options %}
+                  <option value="{{ option }}" {% if values.Gender == option %}selected{% endif %}>{{ option }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="field">
+                <span>Age</span>
+                <input type="number" name="Age" value="{{ values.Age }}" min="18" max="100" placeholder="e.g. 42" required>
+              </label>
+              <label class="field">
+                <span>Tenure <small>Years with bank</small></span>
+                <input type="number" name="Tenure" value="{{ values.Tenure }}" min="0" max="10" placeholder="e.g. 5" required>
+              </label>
+              <label class="field">
+                <span>Account balance</span>
+                <input type="number" name="Balance" max="10000000" value="{{ values.Balance }}" min="0" step="0.01" placeholder="e.g. 75000" required>
+              </label>
+              <label class="field">
+                <span>Number of products</span>
+                <select name="NumOfProducts" required>
+                  <option value="" disabled selected>Select number</option>
+                  <option value="1" {% if values.NumOfProducts == "1" %}selected{% endif %}>1</option><option value="2" {% if values.NumOfProducts == "2" %}selected{% endif %}>2</option>
+                  <option value="3" {% if values.NumOfProducts == "3" %}selected{% endif %}>3</option><option value="4" {% if values.NumOfProducts == "4" %}selected{% endif %}>4</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Has credit card?</span>
+                <select name="HasCrCard" required>
+                  <option value="" disabled selected>Select option</option>
+                  <option value="1" {% if values.HasCrCard == "1" %}selected{% endif %}>Yes</option><option value="0" {% if values.HasCrCard == "0" %}selected{% endif %}>No</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Active member?</span>
+                <select name="IsActiveMember" required>
+                  <option value="" disabled selected>Select option</option>
+                  <option value="1" {% if values.IsActiveMember == "1" %}selected{% endif %}>Yes</option><option value="0" {% if values.IsActiveMember == "0" %}selected{% endif %}>No</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Estimated salary</span>
+                <input type="number" name="EstimatedSalary" max="10000000" value="{{ values.EstimatedSalary }}" min="0" step="0.01" placeholder="e.g. 100000" required>
+              </label>
+            </div>
+            <div class="form-footer">
+              <p><span class="required-star">*</span> All fields are required</p>
+              <button type="submit" id="submit-button">Predict churn <span>→</span></button>
+            </div>
+          </form>
+        </div>
+
+        <aside id="result" class="result-panel {% if result %}has-result{% endif %}">
+          {% if result %}
+            <div class="result-topline"><span class="result-icon">✦</span><span>PREDICTION COMPLETE</span></div>
+            <div class="result-label">MODEL ASSESSMENT</div>
+            <h2 class="prediction-title {% if result.churn %}risk-high{% else %}risk-low{% endif %}">{{ result.prediction }}</h2>
+            <p class="result-description">
+              {% if result.churn %}
+              This customer is classified as at risk of leaving based on the model's {{ (threshold * 100)|round|int }}% decision threshold.
+              {% else %}
+              This customer is classified as likely to stay based on the model's {{ (threshold * 100)|round|int }}% decision threshold.
+              {% endif %}
+            </p>
+            <div class="probability-block">
+              <div class="probability-heading"><span>Churn probability</span><strong>{{ "%.1f"|format(result.churn_probability * 100) }}%</strong></div>
+              <div class="progress-track"><div class="progress-fill {% if result.churn %}fill-risk{% endif %}" style="width: {{ "%.1f"|format(result.churn_probability * 100) }}%"></div></div>
+              <div class="probability-foot"><span>0% risk</span><span>100% risk</span></div>
+            </div>
+            <div class="result-stats">
+              <div><span>Churn likelihood</span><strong>{{ "%.1f"|format(result.churn_probability * 100) }}%</strong></div>
+              <div><span>Stay likelihood</span><strong>{{ "%.1f"|format(100 - result.churn_probability * 100) }}%</strong></div>
+            </div>
+            <div class="result-note">This is a model estimate, not a guarantee of customer behaviour.</div>
+            <a href="/" class="reset-link">← Make another prediction</a>
+          {% else %}
+            <div class="empty-art">
+              <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+              <div class="center-node"><span>ANN</span><small>AI</small></div>
+              <span class="node node-a"></span><span class="node node-b"></span><span class="node node-c"></span>
+            </div>
+            <div class="empty-kicker">YOUR RESULTS WILL APPEAR HERE</div>
+            <h2>Ready when<br>you are.</h2>
+            <p>Complete the customer profile and run your first prediction. Your result will appear in this panel.</p>
+            <div class="privacy-note"><span>✓</span> The details you enter are not stored.</div>
+          {% endif %}
+        </aside>
+      </section>
+    </main>
+
+    <footer>
+      <span>ChurnLens <span class="footer-muted">· ANN Customer Churn Prediction</span></span>
+      <span>Academic project. Not for real banking decisions.</span>
+    </footer>
+  </div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
